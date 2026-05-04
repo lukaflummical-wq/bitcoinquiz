@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CryptoIQ Assessment</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700&display=swap');
+    
+    /* Устранение белой полосы и адаптация */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0e1a;
+      overflow-x: hidden;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a; --bg2: #0f1628; --bg3: #141c35;
+      --accent: #7CFFD4; --accent2: #4d8fff; --accent3: #ff6b9d;
+      --text: #e8edf5; --muted: #6b7a9d;
+      --border: rgba(124,255,212,0.15); --card: rgba(255,255,255,0.04);
+      --glow: rgba(124,255,212,0.12);
+    }
+
+    #quiz-wrap {
+      position: relative;
+      background: var(--bg);
+      min-height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    canvas#coins {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+
+    #quiz-root {
+      font-family: 'Sora', sans-serif;
+      color: var(--text);
+      padding: 32px 20px;
+      position: relative; z-index: 1;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .mono { font-family: 'Space Mono', monospace; }
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+    .logo-mark { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: #0a0e1a; }
+    .logo-text { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.05em; }
+    .logo-sub { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+    .progress-bar { height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-bottom: 32px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+    .q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .q-counter { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+    .q-counter span { color: var(--accent); }
+    .q-tag { font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: rgba(77,143,255,0.12); border: 1px solid rgba(77,143,255,0.25); color: var(--accent2); letter-spacing: 0.08em; text-transform: uppercase; }
+    .q-text { font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--text); margin-bottom: 28px; min-height: 60px; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .opt { padding: 14px 18px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 14px; transition: all 0.2s ease; position: relative; overflow: hidden; backdrop-filter: blur(4px); }
+    .opt::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--glow), transparent); opacity: 0; transition: opacity 0.2s; }
+    .opt:hover { border-color: rgba(124,255,212,0.35); transform: translateX(4px); }
+    .opt:hover::before { opacity: 1; }
+    .opt.selected { border-color: var(--accent); background: rgba(124,255,212,0.08); }
+    .opt.correct { border-color: var(--accent); background: rgba(124,255,212,0.12); animation: pulse-c 0.4s ease; }
+    .opt.wrong { border-color: var(--accent3); background: rgba(255,107,157,0.1); }
+    @keyframes pulse-c { 0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)} }
+    .opt-letter { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: var(--muted); transition: all 0.2s; }
+    .opt.correct .opt-letter { background: var(--accent); border-color: var(--accent); color: #0a0e1a; }
+    .opt.wrong .opt-letter { background: var(--accent3); border-color: var(--accent3); color: #0a0e1a; }
+    .opt-text { font-size: 14px; color: var(--text); line-height: 1.4; }
+    .opt-icon { margin-left: auto; font-size: 16px; opacity: 0; transition: opacity 0.2s; }
+    .opt.correct .opt-icon, .opt.wrong .opt-icon { opacity: 1; }
+    .explanation { margin-top: 16px; padding: 14px 16px; background: rgba(124,255,212,0.05); border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--muted); line-height: 1.6; animation: fadeIn 0.3s ease; }
+    .explanation.wrong-exp { background: rgba(255,107,157,0.05); border-color: var(--accent3); }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .btn-next { margin-top: 24px; width: 100%; padding: 14px; background: var(--accent); border: none; border-radius: 12px; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600; color: #0a0e1a; cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em; display: none; }
+    .btn-next:hover { background: #a0ffe2; transform: translateY(-1px); }
+    .results { animation: fadeIn 0.5s ease; }
+    .score-ring { text-align: center; margin-bottom: 32px; }
+    .ring-svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 6; }
+    .ring-fill { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1); }
+    .score-num { font-family: 'Space Mono', monospace; font-size: 44px; font-weight: 700; line-height: 1; display: block; }
+    .score-label { font-size: 12px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+    .grade-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border-radius: 24px; font-size: 13px; font-weight: 600; margin-top: 12px; letter-spacing: 0.05em; }
+    .breakdown { display: flex; flex-direction: column; gap: 8px; margin: 24px 0; }
+    .breakdown-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+    .breakdown-q { color: var(--muted); flex: 1; padding-right: 8px; }
+    .breakdown-status { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+    .status-ok { background: rgba(124,255,212,0.12); color: var(--accent); }
+    .status-no { background: rgba(255,107,157,0.12); color: var(--accent3); }
+    .stats-block { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-top: 24px; }
+    .stats-title { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; font-family: 'Space Mono', monospace; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat-card { text-align: center; padding: 14px 8px; background: rgba(255,255,255,0.03); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); }
+    .stat-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; display: block; margin-bottom: 4px; }
+    .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; }
+    .dist-bar { margin-bottom: 12px; }
+    .dist-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .dist-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+    .dist-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+    .insight { padding: 12px 16px; background: rgba(77,143,255,0.08); border: 1px solid rgba(77,143,255,0.2); border-radius: 10px; font-size: 12px; color: #8abaff; line-height: 1.6; }
+    .btn-retry { margin-top: 20px; width: 100%; padding: 13px; background: transparent; border: 1px solid var(--border); border-radius: 12px; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; }
+    .btn-retry:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<div id="quiz-wrap">
+  <canvas id="coins"></canvas>
+  <div id="quiz-root">
+    <div class="header">
+      <div class="logo-mark mono">W3</div>
+      <div>
+        <div class="logo-text">CryptoIQ</div>
+        <div class="logo-sub">Knowledge Assessment</div>
+      </div>
+    </div>
+    <div id="app"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'cryptoiq_en_v1';
+const questions = [
+  { tag:'Blockchain', text:'What is a blockchain at its core?', opts:['A centralized corporate database','A distributed ledger whose records are immutable','An email encryption protocol','A type of antivirus software'], ans:1, exp:'A blockchain is a decentralized chain of data blocks, where each block is cryptographically linked to the previous one. No single entity controls the entire ledger.' },
+  { tag:'Bitcoin', text:'What is the maximum total supply of Bitcoin?', opts:['1 million BTC','100 million BTC','21 million BTC','No limit exists'], ans:2, exp:'Satoshi Nakamoto hard-coded a cap of 21,000,000 BTC into the Bitcoin protocol. This fixed supply is what gives Bitcoin its deflationary nature.' },
+  { tag:'DeFi', text:'What does the acronym DeFi stand for?', opts:['Digital Finance','Decentralized Finance','Derivative Finance','Direct Finance'], ans:1, exp:'DeFi stands for Decentralized Finance — an ecosystem of financial applications built on blockchain that operate without intermediaries like banks.' },
+  { tag:'Smart Contracts', text:'Which blockchain first popularized smart contracts at scale?', opts:['Bitcoin','Ethereum','Solana','Cardano'], ans:1, exp:'Ethereum, launched in 2015 by Vitalik Buterin, was the first to implement a Turing-complete environment for smart contracts via the Ethereum Virtual Machine (EVM).' },
+  { tag:'NFT', text:'What does owning an NFT actually guarantee?', opts:['Full copyright over the work','A unique on-chain token proving ownership of a specific asset','A physical copy of the item','Lifetime access to a service'], ans:1, exp:'An NFT (Non-Fungible Token) is a unique digital certificate on the blockchain. It proves ownership of a specific asset but does not automatically transfer copyright.' },
+  { tag:'Consensus', text:'What is the key difference between Proof-of-Stake and Proof-of-Work?', opts:['PoS does not use a blockchain','PoS selects validators by staked coins, not computational power','PoS consumes more electricity','PoS only works in private networks'], ans:1, exp:'In Proof-of-Stake, validators are chosen proportionally to their staked collateral, not their hash power. This reduces energy consumption by ~99% compared to PoW.' },
+  { tag:'Web3', text:'What fundamentally distinguishes Web3 from Web2?', opts:['Faster internet speeds','Decentralized data ownership and user-controlled digital assets','Mobile-only access','No websites'], ans:1, exp:'Web3 is built on decentralization, data sovereignty (you own your data), and tokenization. In Web2, platforms like Google and Meta own your data.' },
+  { tag:'Security', text:'What is a seed phrase (mnemonic phrase) in a crypto wallet?', opts:['Your exchange password','A 12–24 word sequence giving full access to your wallet','Your public wallet address','A two-factor authentication code'], ans:1, exp:'A seed phrase is the master key to your wallet. Anyone who has your seed phrase has full access to all your assets. Never share it with anyone.' },
+  { tag:'Stablecoins', text:'What mechanism keeps USDC stable at $1?', opts:['An algorithmic basket of crypto assets','1:1 USD reserves held in licensed institutions','A peg to the gold price','AI-balanced volatility'], ans:1, exp:'USDC is a fully-backed stablecoin: every USDC in circulation is backed by one real US dollar held in regulated financial institutions, regularly audited.' },
+  { tag:'Layer 2', text:'Why do Layer 2 solutions like Arbitrum and Optimism exist?', opts:['To create new cryptocurrencies','To speed up transactions and lower fees by processing them off the main chain','To fully replace Ethereum','To mine Bitcoin'], ans:1, exp:'Layer 2 solutions process transactions off-chain and periodically settle the final state on Layer 1. This dramatically reduces gas fees and increases throughput.' }
+];
+
+function loadGlobal() {
+  try { const r = localStorage.getItem(STORAGE_KEY); if(r) return JSON.parse(r); } catch(e) {}
+  return { total:0, scores:[], qCorrect:new Array(10).fill(0), qTotal:new Array(10).fill(0) };
+}
+function saveGlobal(g) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(g)); } catch(e) {} }
+
+let state = { q:0, answers:[], answered:false, done:false, global:loadGlobal() };
+
+function grade(p) {
+  if(p>=90) return {label:'Expert',color:'#7CFFD4',bg:'rgba(124,255,212,0.12)',icon:'◆'};
+  if(p>=70) return {label:'Advanced',color:'#4d8fff',bg:'rgba(77,143,255,0.12)',icon:'▲'};
+  if(p>=50) return {label:'Intermediate',color:'#f0c040',bg:'rgba(240,192,64,0.12)',icon:'●'};
+  return {label:'Beginner',color:'#ff6b9d',bg:'rgba(255,107,157,0.12)',icon:'▼'};
+}
+function avgScore(g) { if(!g.scores.length) return 0; return Math.round(g.scores.reduce((a,b)=>a+b,0)/g.scores.length); }
+function distData(g) {
+  const bins=[{l:'0–40%',c:0},{l:'41–60%',c:0},{l:'61–80%',c:0},{l:'81–100%',c:0}];
+  g.scores.forEach(s=>{ if(s<=40)bins[0].c++; else if(s<=60)bins[1].c++; else if(s<=80)bins[2].c++; else bins[3].c++; });
+  const mx=Math.max(...bins.map(b=>b.c),1);
+  return bins.map(b=>({...b,pct:Math.round(b.c/mx*100)}));
+}
+function getInsight(g) {
+  if(g.total<3) return 'Not enough data yet — statistics grow with each attempt.';
+  const avg=avgScore(g);
+  const hardest=g.qTotal.map((t,i)=>({i,rate:t>0?Math.round(g.qCorrect[i]/t*100):100})).sort((a,b)=>a.rate-b.rate)[0];
+  const q=questions[hardest.i];
+  if(avg<50) return `Average score is only ${avg}% — most participants struggle with basic crypto concepts. The topic "${q.tag}" is the hardest (${hardest.rate}% correct answers).`;
+  if(avg<70) return `Average score is ${avg}% — moderate awareness level. The trickiest topic is "${q.tag}" (${hardest.rate}% correct). Room to improve!`;
+  return `Average score ${avg}% — participants are well-versed in crypto! The most challenging question was on "${q.tag}" (${hardest.rate}% correct answers).`;
+}
+
+function render() {
+  const app=document.getElementById('app');
+  state.done ? renderResults(app) : renderQuestion(app);
+}
+
+function renderQuestion(app) {
+  const qi=state.q, q=questions[qi];
+  const pct=Math.round(qi/questions.length*100);
+  app.innerHTML=`
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="q-meta">
+      <div class="q-counter mono">QUESTION <span>${qi+1}</span> / ${questions.length}</div>
+      <div class="q-tag">${q.tag}</div>
+    </div>
+    <div class="q-text">${q.text}</div>
+    <div class="options">
+      ${q.opts.map((o,i)=>`<div class="opt" data-i="${i}"><div class="opt-letter mono">${'ABCD'[i]}</div><div class="opt-text">${o}</div><div class="opt-icon">${i===q.ans?'✓':'✕'}</div></div>`).join('')}
+    </div>
+    <div id="exp-area"></div>
+    <button class="btn-next" id="btn-next">${qi<questions.length-1?'Next question →':'See results →'}</button>`;
+
+  app.querySelectorAll('.opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(state.answered) return;
+      const chosen=+el.getAttribute('data-i');
+      state.answered=true; state.answers.push({chosen,correct:q.ans});
+      app.querySelectorAll('.opt').forEach((o,i)=>{ if(i===q.ans)o.classList.add('correct'); else if(i===chosen&&chosen!==q.ans)o.classList.add('wrong'); });
+      const isRight=chosen===q.ans;
+      document.getElementById('exp-area').innerHTML=`<div class="explanation ${isRight?'':'wrong-exp'}"><strong style="color:${isRight?'var(--accent)':'var(--accent3)'};">${isRight?'Correct!':'Wrong.'}</strong> ${q.exp}</div>`;
+      document.getElementById('btn-next').style.display='block';
+    });
+  });
+  document.getElementById('btn-next').addEventListener('click',()=>{
+    if(qi<questions.length-1){ state.q++; state.answered=false; render(); } else { finalize(); }
+  });
+}
+
+function finalize() {
+  const correct=state.answers.filter(a=>a.chosen===a.correct).length;
+  const pct=Math.round(correct/questions.length*100);
+  const g=state.global; g.total++; g.scores.push(pct);
+  if(g.scores.length>500) g.scores=g.scores.slice(-500);
+  state.answers.forEach((a,i)=>{ g.qTotal[i]++; if(a.chosen===a.correct)g.qCorrect[i]++; });
+  saveGlobal(g); state.global=g; state.done=true; state.score=pct; state.correct=correct; render();
+}
+
+function renderResults(app) {
+  const pct=state.score, g=state.global, gr=grade(pct);
+  const r=54, circ=2*Math.PI*r, offset=circ-(pct/100)*circ;
+  const dist=distData(g), distColors=['#ff6b9d','#f0c040','#4d8fff','#7CFFD4'];
+  const avgPct=avgScore(g);
+  app.innerHTML=`
+    <div class="results">
+      <div class="score-ring">
+        <svg width="130" height="130" class="ring-svg">
+          <circle class="ring-bg" cx="65" cy="65" r="${r}"/>
+          <circle class="ring-fill" cx="65" cy="65" r="${r}" stroke="${gr.color}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" id="ring-anim"/>
+        </svg>
+        <div style="text-align:center;margin-top:12px;">
+          <span class="score-num" style="color:${gr.color}">${pct}%</span>
+          <span class="score-label">${state.correct} of ${questions.length} correct</span>
+          <div><span class="grade-badge" style="color:${gr.color};background:${gr.bg};border:1px solid ${gr.color}40;margin-top:10px;">${gr.icon} ${gr.label}</span></div>
+        </div>
+      </div>
+      <div class="breakdown">
+        ${questions.map((q,i)=>{ const a=state.answers[i],ok=a&&a.chosen===a.correct; return `<div class="breakdown-item"><span class="breakdown-q">${i+1}. ${q.tag}</span><span class="breakdown-status ${ok?'status-ok':'status-no'}">${ok?'✓ Correct':'✕ Wrong'}</span></div>`; }).join('')}
+      </div>
+      <div class="stats-block">
+        <div class="stats-title mono">// Global Statistics</div>
+        <div class="stats-grid">
+          <div class="stat-card"><span class="stat-val" style="color:var(--accent)">${g.total}</span><span class="stat-lbl">Completed</span></div>
+          <div class="stat-card"><span class="stat-val" style="color:var(--accent2)">${avgPct}%</span><span class="stat-lbl">Avg. score</span></div>
+          <div class="stat-card"><span class="stat-val" style="color:${grade(avgPct).color};font-size:15px">${grade(avgPct).label}</span><span class="stat-lbl">Overall level</span></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:12px;font-family:'Space Mono',monospace;letter-spacing:0.06em;">SCORE DISTRIBUTION</div>
+          ${dist.map((d,i)=>`<div class="dist-bar"><div class="dist-label"><span>${d.l}</span><span style="color:${distColors[i]}">${d.c} people</span></div><div class="dist-track"><div class="dist-fill" style="width:${d.pct}%;background:${distColors[i]};"></div></div></div>`).join('')}
+        </div>
+        <div class="insight">${getInsight(g)}</div>
+      </div>
+      <button class="btn-retry" id="btn-retry">↩ Retake the quiz</button>
+    </div>`;
+  document.getElementById('btn-retry').addEventListener('click',()=>{ state={q:0,answers:[],answered:false,done:false,global:loadGlobal()}; render(); });
+}
+
+render();
+
+// ── Falling coins animation ──
+(function(){
+  const canvas = document.getElementById('coins');
+  const wrap = document.getElementById('quiz-wrap');
+  const ctx = canvas.getContext('2d');
+  const SYMBOLS = ['₿','Ξ','◎','⬡','Ł','Ð','✦','⬟'];
+  const COLORS = ['rgba(124,255,212,', 'rgba(77,143,255,', 'rgba(255,107,157,', 'rgba(240,192,64,', 'rgba(160,180,255,'];
+  let W, H, coins=[];
+  function resize(){ W = canvas.width = wrap.offsetWidth; H = canvas.height = wrap.offsetHeight || 640; }
+  resize();
+  window.addEventListener('resize', resize);
+  function mkCoin(){
+    const colBase = COLORS[Math.floor(Math.random()*COLORS.length)];
+    return { x: Math.random()*W, y: -30 - Math.random()*200, size: 9 + Math.random()*10, speed: 0.4 + Math.random()*0.8, drift: (Math.random()-0.5)*0.3, rot: Math.random()*Math.PI*2, rotSpeed: (Math.random()-0.5)*0.02, sym: SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)], alpha: 0.06 + Math.random()*0.14, colBase, pulse: Math.random()*Math.PI*2, pulseSpeed: 0.01 + Math.random()*0.015 };
+  }
+  for(let i=0;i<38;i++){ const c=mkCoin(); c.y = Math.random()*640; coins.push(c); }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const newH = wrap.offsetHeight || 640;
+    if(newH !== H){ H=newH; canvas.height=H; }
+    coins.forEach(c=>{
+      c.pulse += c.pulseSpeed;
+      const a = c.alpha * (0.7 + 0.3*Math.sin(c.pulse));
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.beginPath(); ctx.arc(0,0,c.size,0,Math.PI*2);
+      ctx.fillStyle = c.colBase + (a*0.35).toFixed(3)+')'; ctx.fill();
+      ctx.strokeStyle = c.colBase + (a*0.9).toFixed(3)+')'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,c.size*0.75,0,Math.PI*2); ctx.strokeStyle = c.colBase + (a*0.6).toFixed(3)+')'; ctx.lineWidth = 0.5; ctx.stroke();
+      ctx.font = `${c.size*0.85}px 'Space Mono', monospace`; ctx.fillStyle = c.colBase + (a*1.2 > 1 ? 1 : a*1.2).toFixed(3)+')'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.sym, 0, 0);
+      ctx.restore();
+      c.y += c.speed; c.x += c.drift; c.rot += c.rotSpeed;
+      if(c.y > H+40){ Object.assign(c, mkCoin()); }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+
+</body>
+</html>
